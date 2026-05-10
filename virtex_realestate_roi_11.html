@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virtex — Real Estate ROI Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;background:#F5F4F0;color:#111;font-family:'DM Sans',sans-serif;}
+
+/* TOP BAR */
+.bar{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 1.75rem;background:#fff;border-bottom:1px solid #E5E3DF;flex-shrink:0;position:relative;}
+.brand{display:flex;align-items:center;gap:.5rem;}
+.vmark{width:22px;height:22px;background:#DD1D1D;clip-path:polygon(50% 0%,100% 100%,50% 73%,0% 100%);}
+.bname{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:#111;}
+.bname span{color:#DD1D1D;}
+.bar-plans{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:.4rem;}
+.pp{padding:.3rem .95rem;border-radius:20px;font-size:.73rem;font-weight:500;border:1.5px solid #DDD;cursor:pointer;color:#888;background:#fff;transition:all .18s;white-space:nowrap;}
+.pp:hover{border-color:#DD1D1D;color:#333;}
+.pp.on{background:#DD1D1D;border-color:#DD1D1D;color:#fff;font-weight:600;}
+.bar-right{display:flex;gap:.5rem;}
+.sc{padding:.28rem .8rem;border-radius:8px;background:#F5F4F0;border:1px solid #E5E3DF;text-align:center;}
+.scv{font-family:'DM Mono',monospace;font-size:.92rem;font-weight:500;color:#DD1D1D;display:block;line-height:1.25;}
+.scl{font-size:.55rem;color:#AAA;letter-spacing:.05em;text-transform:uppercase;}
+
+/* LAYOUT */
+.main{display:grid;grid-template-columns:320px 1fr;height:calc(100vh - 52px - 26px);overflow:hidden;}
+
+/* LEFT INPUTS */
+.left{border-right:1px solid #E5E3DF;padding:1.4rem 1.3rem;background:#FAFAF8;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#DDD transparent;display:flex;flex-direction:column;gap:0;}
+
+.field-group{margin-bottom:1.4rem;}
+.field-label{font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#888;margin-bottom:.5rem;display:block;}
+.field-label span{color:#DD1D1D;}
+
+/* Big number inputs */
+.big-input-wrap{position:relative;display:flex;align-items:center;}
+.big-sym{position:absolute;left:12px;font-family:'DM Mono',monospace;font-size:1.3rem;color:#CCC;font-weight:500;}
+.big-input{width:100%;background:#fff;border:2px solid #E5E3DF;border-radius:10px;padding:.7rem .7rem .7rem 2rem;font-family:'DM Mono',monospace;font-size:1.6rem;font-weight:500;color:#111;outline:none;transition:border-color .2s;-moz-appearance:textfield;}
+.big-input::-webkit-outer-spin-button,.big-input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.big-input:focus{border-color:#DD1D1D;}
+.big-hint{font-size:.67rem;color:#BBB;margin-top:.5rem;line-height:1.4;}
+
+/* Slider inputs */
+.slider-wrap{display:flex;flex-direction:column;gap:.4rem;}
+.slider-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.3rem;}
+.slider-name{font-size:.72rem;color:#666;}
+.slider-val{font-family:'DM Mono',monospace;font-size:.78rem;font-weight:500;color:#111;background:#F0EEE9;padding:.18rem .55rem;border-radius:4px;}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;background:#E5E3DF;border-radius:3px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#DD1D1D;border:3px solid #fff;cursor:pointer;box-shadow:0 1px 4px rgba(221,29,29,.3);}
+.slider-ends{display:flex;justify-content:space-between;font-size:.6rem;color:#CCC;font-family:'DM Mono',monospace;}
+
+.divider{height:1px;background:#E5E3DF;margin:1rem 0;}
+
+.plan-note{font-size:.68rem;color:#AAA;line-height:1.5;padding:.65rem .9rem;background:#F0EEE9;border-radius:8px;border-left:3px solid #DD1D1D;margin-top:auto;}
+.plan-note strong{color:#555;}
+
+/* RIGHT — RESULTS */
+.right{padding:1.3rem 1.4rem;display:flex;flex-direction:column;gap:.85rem;overflow:hidden;background:#F5F4F0;}
+
+/* THE ONE DEAL CARD — hero stat */
+.one-deal{border-radius:14px;background:#fff;border:1.5px solid #E5E3DF;padding:1.2rem 1.4rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-shrink:0;}
+.od-left{}
+.od-eyebrow{font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#DD1D1D;margin-bottom:.2rem;}
+.od-headline{font-size:1rem;font-weight:600;color:#111;line-height:1.3;}
+.od-sub{font-size:.72rem;color:#AAA;margin-top:.3rem;}
+.od-right{text-align:right;flex-shrink:0;}
+.od-num{font-family:'DM Mono',monospace;font-size:3.2rem;font-weight:500;line-height:1;color:#DD1D1D;}
+.od-num-label{font-size:.65rem;color:#AAA;margin-top:.15rem;}
+
+/* COMPARISON ROW */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;flex-shrink:0;}
+.ccard{border-radius:12px;padding:1rem 1.1rem;}
+.ccard.loss{background:#FCEBEB;border:1px solid #F09595;}
+.ccard.gain{background:#EAF3DE;border:1px solid #97C459;}
+.cc-label{font-size:.6rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.2rem;}
+.ccard.loss .cc-label{color:#A32D2D;}
+.ccard.gain .cc-label{color:#3B6D11;}
+.cc-val{font-family:'DM Mono',monospace;font-size:2rem;font-weight:500;line-height:1.05;}
+.ccard.loss .cc-val{color:#791F1F;}
+.ccard.gain .cc-val{color:#27500A;}
+.cc-sub{font-size:.62rem;margin-top:.25rem;}
+.ccard.loss .cc-sub{color:#C44;}
+.ccard.gain .cc-sub{color:#4A8A1A;}
+
+/* METRICS STRIP */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;flex-shrink:0;}
+.mc{background:#fff;border-radius:10px;padding:.75rem .9rem;border:1px solid #E5E3DF;}
+.ml{font-size:.58rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#AAA;margin-bottom:.2rem;}
+.mv{font-family:'DM Mono',monospace;font-size:1.4rem;font-weight:500;line-height:1.1;}
+.mv.red{color:#A32D2D;}
+.mv.green{color:#3B6D11;}
+.mv.blue{color:#185FA5;}
+.ms{font-size:.6rem;color:#BBB;margin-top:.1rem;}
+
+/* NET BAND */
+.band{border-radius:12px;padding:.9rem 1.3rem;display:flex;align-items:center;justify-content:space-between;border:1px solid;flex-shrink:0;}
+.band.pos{background:#EAF3DE;border-color:#97C459;}
+.band.neg{background:#FCEBEB;border-color:#F09595;}
+.bn-left{display:flex;flex-direction:column;gap:0;}
+.bn-lbl{font-size:.6rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1.2;margin-bottom:0;}
+.band.pos .bn-lbl{color:#3B6D11;}
+.band.neg .bn-lbl{color:#A32D2D;}
+.bn-val{font-family:'DM Mono',monospace;font-size:3.2rem;font-weight:500;line-height:1.05;}
+.band.pos .bn-val{color:#27500A;}
+.band.neg .bn-val{color:#791F1F;}
+.bn-right{display:flex;flex-direction:column;align-items:flex-end;gap:0;}
+.bn-rl{font-size:.6rem;line-height:1.2;margin-bottom:0;}
+.band.pos .bn-rl{color:#4A8A1A;}
+.band.neg .bn-rl{color:#C44;}
+.bn-roi{font-family:'DM Mono',monospace;font-size:2.8rem;font-weight:500;line-height:1.05;}
+.band.pos .bn-roi{color:#27500A;}
+.band.neg .bn-roi{color:#791F1F;}
+
+/* VERDICT */
+.verdict{background:#fff;border-radius:10px;padding:.7rem 1rem;border:1px solid #E5E3DF;flex-shrink:0;}
+.vl{font-size:.58rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#BBB;margin-bottom:.22rem;}
+.vt{font-size:.72rem;color:#555;line-height:1.6;}
+
+/* ACTIONS */
+.acts{display:flex;gap:.65rem;align-items:center;flex-shrink:0;}
+.btn-p{padding:.52rem 1.3rem;background:#DD1D1D;color:#fff;border:none;border-radius:7px;font-family:'DM Sans',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:background .18s;}
+.btn-p:hover{background:#8A1212;}
+.btn-g{padding:.52rem 1rem;background:#fff;border:1.5px solid #E5E3DF;border-radius:7px;font-family:'DM Sans',sans-serif;font-size:.8rem;color:#888;cursor:pointer;transition:all .18s;}
+.btn-g:hover{border-color:#888;color:#333;}
+.asum{margin-left:auto;font-family:'DM Mono',monospace;font-size:.68rem;color:#AAA;}
+
+.disc{height:26px;display:flex;align-items:center;padding:0 1.75rem;font-size:.6rem;color:#CCC;border-top:1px solid #E5E3DF;background:#FAFAF8;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="brand">
+    <div class="vmark"></div>
+    <div class="bname">VIRTEX<span>SOLUTIONS</span></div>
+  </div>
+  <div class="bar-plans">
+    <div class="pp on" data-fee="399" data-setup="499" data-type="agent" onclick="setPlan(this)">Agent — $399/mo</div>
+    <div class="pp" data-fee="299" data-setup="899" data-type="team" onclick="setPlan(this)">Team — $299/agent/mo</div>
+    <div class="pp" data-fee="250" data-setup="0" data-type="brokerage" onclick="setPlan(this)">Brokerage — From $250/mo</div>
+  </div>
+  <div class="bar-right">
+    <div class="sc"><span class="scv" id="hPlan">$399/mo</span><span class="scl">retainer</span></div>
+    <div class="sc"><span class="scv" id="hNet">$0</span><span class="scl">net / mo</span></div>
+    <div class="sc"><span class="scv" id="hROI">$0</span><span class="scl">12-mo ROI</span></div>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="left">
+
+    <div class="field-group">
+      <label class="field-label">Agent or team name</label>
+      <input type="text" class="big-input" id="agentName" placeholder="Jane Doe" oninput="calc()" style="font-size:1.1rem;padding:.65rem .9rem;">
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Average commission per closed deal <span>*</span></label>
+      <div class="big-input-wrap">
+        <span class="big-sym">$</span>
+        <input type="number" class="big-input" id="n_comm" value="8500" min="0" step="500" oninput="calc()">
+      </div>
+      <div class="big-hint">Your typical gross commission per transaction. This is the only number that really matters.</div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Weekly inbound calls</label>
+      <div class="slider-wrap">
+        <div class="slider-row">
+          <span class="slider-name">How many calls come in per week?</span>
+          <span class="slider-val" id="lv_calls">20/wk</span>
+        </div>
+        <input type="range" id="s_calls" min="5" max="100" value="20" step="1" oninput="calc()">
+        <div class="slider-ends"><span>5/wk</span><span>100/wk</span></div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Missed call rate</label>
+      <div class="slider-wrap">
+        <div class="slider-row">
+          <span class="slider-name">% of calls missed while unavailable</span>
+          <span class="slider-val" id="lv_missed">50%</span>
+        </div>
+        <input type="range" id="s_missed" min="20" max="80" value="50" step="5" oninput="calc()">
+        <div class="slider-ends"><span>20%</span><span>80%</span></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="field-group">
+      <label class="field-label">Monthly admin hours on call handling</label>
+      <div class="slider-wrap">
+        <div class="slider-row">
+          <span class="slider-name">Scheduling, follow-up, FAQs</span>
+          <span class="slider-val" id="lv_hours">8 hrs</span>
+        </div>
+        <input type="range" id="s_hours" min="2" max="40" value="8" step="1" oninput="calc()">
+        <div class="slider-ends"><span>2 hrs</span><span>40 hrs</span></div>
+      </div>
+    </div>
+
+    <div class="plan-note">
+      <strong>How the math works:</strong> Virtex helps you answer and follow up on every missed call. The question we're asking is simple — if just <strong>one of those missed calls per month</strong> turns into a closed deal, what does that single commission do to your numbers?
+    </div>
+
+  </div>
+
+  <div class="right">
+
+    <!-- THE ONE DEAL HERO -->
+    <div class="one-deal">
+      <div class="od-left">
+        <div class="od-eyebrow">The one-deal test</div>
+        <div class="od-headline">One recovered deal pays for<br>how many months of Virtex?</div>
+        <div class="od-sub">Based on your average commission vs. monthly retainer</div>
+      </div>
+      <div class="od-right">
+        <div class="od-num" id="r_dealMonths">—</div>
+        <div class="od-num-label">months covered by 1 deal</div>
+      </div>
+    </div>
+
+    <!-- LOST vs RECOVERED -->
+    <div class="compare">
+      <div class="ccard loss">
+        <div class="cc-label">Annual revenue at risk</div>
+        <div class="cc-val" id="r_lostAnn">$0</div>
+        <div class="cc-sub">From missed calls — before Virtex</div>
+      </div>
+      <div class="ccard gain">
+        <div class="cc-label">Projected annual recovery</div>
+        <div class="cc-val" id="r_recovAnn">$0</div>
+        <div class="cc-sub">1 recovered deal per month added back</div>
+      </div>
+    </div>
+
+    <!-- METRICS -->
+    <div class="metrics">
+      <div class="mc">
+        <div class="ml">Missed calls / month</div>
+        <div class="mv red" id="r_missedMo">0</div>
+        <div class="ms">calls going unanswered</div>
+      </div>
+      <div class="mc">
+        <div class="ml">Recovery value / month</div>
+        <div class="mv green" id="r_recovMo">$0</div>
+        <div class="ms">1 recovered deal / month</div>
+      </div>
+      <div class="mc">
+        <div class="ml">Admin time saved / mo</div>
+        <div class="mv blue" id="r_laborMo">— hrs</div>
+        <div class="ms">back in your schedule</div>
+      </div>
+    </div>
+
+    <!-- NET BAND -->
+    <div class="band pos" id="netBand">
+      <div class="bn-left">
+        <div class="bn-lbl">Net return / month</div>
+        <div class="bn-val" id="r_netMo">$0</div>
+      </div>
+      <div class="bn-right">
+        <div class="bn-rl">12-month cumulative ROI</div>
+        <div class="bn-roi" id="r_roi12">$0</div>
+      </div>
+    </div>
+
+    <!-- VERDICT -->
+    <div class="verdict">
+      <div class="vl">The pitch in plain English</div>
+      <div class="vt" id="verdictText">Enter the agent's commission and call volume to generate their ROI summary.</div>
+    </div>
+
+    <div class="acts">
+      <button class="btn-p" onclick="buildPDF()">Build Proposal PDF ↗</button>
+      <button class="btn-g" onclick="resetAll()">Reset</button>
+      <div class="asum" id="asum"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="disc">⚠ Projections assume 1 recovered deal per month from missed calls. Actual results vary. For illustrative purposes on sales calls only.</div>
+
+<script>
+let fee=399, setupFee=499, planType='agent';
+
+const ADMIN_WAGE = 18;
+
+function setPlan(el){
+  document.querySelectorAll('.pp').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  planType=el.dataset.type;
+  fee=+el.dataset.fee;
+  setupFee=+el.dataset.setup;
+  document.getElementById('hPlan').textContent=planType==='brokerage'?'From $250/mo':'$'+fee+'/mo';
+  calc();
+}
+
+function fmt(n){
+  const a=Math.abs(n),s=n<0?'-':'';
+  if(a>=1000000)return s+'$'+(a/1000000).toFixed(1)+'M';
+  if(a>=1000)return s+'$'+Math.round(a/1000)+'k';
+  return s+'$'+Math.round(a).toLocaleString();
+}
+function fF(n){const s=n<0?'-':'';return s+'$'+Math.round(Math.abs(n)).toLocaleString();}
+function g(id){return+(document.getElementById(id).value)||0;}
+
+function calc(){
+  const comm  = g('n_comm');
+  const calls = g('s_calls');
+  const missed = g('s_missed') / 100;
+  const hours = g('s_hours');
+
+  // Labels
+  document.getElementById('lv_calls').textContent  = calls + '/wk';
+  document.getElementById('lv_missed').textContent = Math.round(missed*100) + '%';
+  document.getElementById('lv_hours').textContent  = hours + ' hrs';
+
+  // Flat assumption: 1 deal recovered per month — no rates, no rebuttals
+  const missedPerMo = calls * missed * 4.33; // context only — shown as "missed calls/mo"
+  const recovMo     = comm;                  // 1 deal/month = 1 commission
+  const recovAnn    = recovMo * 12;
+  const netMo       = recovMo - fee;
+  const net12       = netMo * 12;
+  const dealMonths  = fee > 0 && comm > 0 ? (comm / fee).toFixed(1) : '—';
+
+  // Hero
+  document.getElementById('r_dealMonths').textContent = dealMonths + 'x';
+
+  // Cards
+  document.getElementById('r_lostAnn').textContent  = fmt(recovAnn); // what's at stake
+  document.getElementById('r_recovAnn').textContent = fmt(recovAnn);
+
+  // Metrics
+  document.getElementById('r_missedMo').textContent = Math.round(missedPerMo);
+  document.getElementById('r_recovMo').textContent  = fF(comm);
+  document.getElementById('r_laborMo').textContent  = hours + ' hrs';
+
+  // Net band
+  document.getElementById('r_netMo').textContent = fmt(netMo);
+  document.getElementById('r_roi12').textContent  = fmt(net12);
+  document.getElementById('hNet').textContent     = fmt(netMo) + '/mo';
+  document.getElementById('hROI').textContent     = fmt(net12);
+  const pos = netMo >= 0;
+  document.getElementById('netBand').className = 'band ' + (pos ? 'pos' : 'neg');
+
+  document.getElementById('asum').textContent = fee > 0 ? 'Retainer: $'+fee+'/mo · Net: '+fmt(netMo)+'/mo' : '';
+
+  // Verdict
+  const name = document.getElementById('agentName').value || 'This agent';
+  let vt = '';
+  if(!comm){
+    vt = "Enter the agent's average commission to generate their ROI summary.";
+  } else if(planType === 'brokerage'){
+    vt = `${name} is missing approximately ${Math.round(missedPerMo)} calls per month. If Virtex helps close just one of those deals — that's a ${fF(comm)} commission against a custom monthly retainer. Brokerage pricing is finalized on your discovery call.`;
+  } else {
+    vt = `${name} is missing roughly ${Math.round(missedPerMo)} calls every month. If just one of those turns into a closed deal — that's ${fF(comm)} in commission against a $${fee}/month retainer. One deal covers ${dealMonths} months of Virtex. That's the whole case. How many deals walked away last month?`;
+  }
+  document.getElementById('verdictText').textContent = vt;
+}
+
+function resetAll(){
+  document.getElementById('agentName').value = '';
+  document.getElementById('n_comm').value    = 8500;
+  document.getElementById('s_calls').value   = 20;
+  document.getElementById('s_missed').value  = 50;
+  document.getElementById('s_hours').value   = 8;
+  calc();
+}
+
+function buildPDF(){
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'pt',format:'letter'});
+  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  const ML=44,MR=W-44,TW=W-88;
+  const RED=[221,29,29],DARK=[17,17,17],GRAY=[85,85,85],LT=[140,140,140],WHITE=[255,255,255],BG=[247,246,243],GREEN=[59,109,17];
+  let y=0,pg=1;
+  const hdr=()=>{doc.setFillColor(...DARK);doc.rect(0,0,W,34,'F');doc.setFillColor(...RED);doc.rect(0,0,5,34,'F');doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...WHITE);doc.text('VIRTEX.',ML,22);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(160,160,160);doc.text('REAL ESTATE AI — ROI PROPOSAL',MR,22,{align:'right'});};
+  const ftr=()=>{doc.setFillColor(240,240,240);doc.rect(0,H-22,W,22,'F');doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...LT);doc.text('Virtex LLC  |  virtexsolutions.io  |  Confidential',ML,H-7);doc.text('Page '+pg,MR,H-7,{align:'right'});};
+  const chk=(n)=>{if(y+n>H-36){doc.addPage();pg++;y=48;hdr();ftr();}};
+  const sb=(t)=>{chk(28);doc.setFillColor(...RED);doc.rect(ML,y,TW,20,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...WHITE);doc.text(t.toUpperCase(),ML+10,y+13);y+=28;};
+  const kv=(l,v2)=>{if(!v2&&v2!==0)return;const lines=doc.splitTextToSize(String(v2),TW-140);const h=Math.max(16,lines.length*12)+4;chk(h);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...GRAY);doc.text(l,ML,y+10);doc.setFont('helvetica','normal');doc.setTextColor(...DARK);doc.text(lines,ML+140,y+10);y+=h;};
+  const twoC=(l1,v1,c1,l2,v2,c2)=>{chk(54);const hw=(TW/2)-5;[[l1,v1,c1,ML],[l2,v2,c2,ML+hw+10]].forEach(([l,v3,c,x])=>{doc.setFillColor(...BG);doc.roundedRect(x,y,hw,46,3,3,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...LT);doc.text(l.toUpperCase(),x+10,y+14);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(...c);doc.text(String(v3),x+10,y+34);});y+=54;};
+  const vbox=(t)=>{const maxW=TW-28;const lines=doc.splitTextToSize(t,maxW);const h=lines.length*13+24;chk(h+20);doc.setFillColor(...BG);doc.roundedRect(ML,y,TW,h,3,3,'F');doc.setFillColor(...RED);doc.rect(ML,y,3,h,'F');doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...DARK);doc.text(lines,ML+14,y+14,{maxWidth:maxW});y+=h+12;};
+
+  const name=document.getElementById('agentName').value||'Agent/Team';
+  const comm=+document.getElementById('n_comm').value||0;
+  const calls=+document.getElementById('s_calls').value;
+  const missed=+document.getElementById('s_missed').value;
+  const hours=+document.getElementById('s_hours').value;
+  const missedMo=calls*(missed/100)*4.33;
+  const recovMo=comm;           // flat: 1 deal/month = 1 commission
+  const recovAnn=recovMo*12;
+  const netMo=recovMo-fee;
+  const net12=netMo*12;
+  const dealMonths=fee>0&&comm>0?(comm/fee).toFixed(1):'—';
+  const planLabel=planType==='agent'?'Agent — $499 setup · $399/month':planType==='team'?'Team — $899 setup · $299/agent/month':'Brokerage — From $250/agent/month · Custom setup';
+  const vt=document.getElementById('verdictText').textContent;
+
+  hdr();ftr();y=48;
+  doc.setFillColor(...DARK);doc.rect(ML,y,TW,68,'F');doc.setFillColor(...RED);doc.rect(ML,y,4,68,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(19);doc.setTextColor(...WHITE);doc.text('Real Estate AI — ROI Proposal',ML+14,y+26);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(180,180,180);doc.text(name,ML+14,y+44);
+  doc.setFontSize(8);doc.setTextColor(120,120,120);doc.text('Generated: '+new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}),ML+14,y+58);y+=80;
+
+  sb('The One-Deal Test');
+  chk(60);
+  doc.setFillColor(...BG);doc.roundedRect(ML,y,TW,52,3,3,'F');
+  doc.setFillColor(...RED);doc.rect(ML,y,4,52,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...DARK);
+  doc.text('One closed deal covers '+dealMonths+'x the monthly retainer.',ML+14,y+22);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...GRAY);
+  doc.text('Commission: $'+comm.toLocaleString()+' vs. retainer: $'+fee+'/month',ML+14,y+40);
+  y+=64;
+
+  sb('Inputs');
+  kv('Plan',planLabel);
+  kv('Monthly Retainer','$'+fee+'/month');
+  kv('Avg. Commission','$'+comm.toLocaleString());
+  kv('Weekly Inbound Calls',calls+'/wk');
+  kv('Missed Call Rate',missed+'%');
+  kv('Missed Calls / Month',Math.round(missedMo));
+  kv('Admin Hours / Month',hours+' hrs');
+  y+=8;
+
+  sb('Projected Returns');y+=4;
+  twoC('Annual Revenue at Risk',fmt(recovAnn),RED,'Projected Annual Recovery',fmt(recovAnn),GREEN);y+=6;
+  twoC('Recovery Value / Month',fmt(recovMo),GREEN,'Net Return / Month',fmt(netMo),netMo>=0?GREEN:RED);y+=6;
+  twoC('12-Month Cumulative ROI',fmt(net12),netMo>=0?GREEN:RED,'Months Covered by 1 Deal',dealMonths+'x',[17,17,17]);
+  y+=10;
+
+  sb('The Pitch in Plain English');y+=4;vbox(vt);
+
+  doc.save('Virtex_ROI_'+name.replace(/[^a-z0-9]/gi,'_')+'.pdf');
+}
+
+calc();
+</script>
+</body>
+</html>
